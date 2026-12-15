@@ -1,0 +1,52 @@
+# Compila la web y la publica en Cloudflare Pages en cada cambio de web/.
+# Requiere UN secreto del repositorio: CLOUDFLARE_API_TOKEN
+# (Cloudflare → Perfil → Tokens de API → plantilla «Editar Cloudflare Workers»).
+name: Publicar web
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/publicar-web.yml']
+  workflow_dispatch:
+
+concurrency: { group: publicar-web, cancel-in-progress: false }
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+
+      - name: Comprobar el secreto
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Falta el secreto CLOUDFLARE_API_TOKEN (Settings → Secrets and variables → Actions)"; exit 1
+          fi
+
+      - name: Averiguar la cuenta de Cloudflare
+        run: |
+          ID=$(curl -fsS https://api.cloudflare.com/client/v4/accounts -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+               | python3 -c "import sys,json; r=json.load(sys.stdin)['result']; print(r[0]['id'] if r else '')")
+          if [ -z "$ID" ]; then echo "::error::El token no tiene acceso a ninguna cuenta"; exit 1; fi
+          echo "CLOUDFLARE_ACCOUNT_ID=$ID" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npx vitest run --environment node
+      - run: npm run build
+
+      - name: Crear el proyecto la primera vez
+        run: npx --yes wrangler@4 pages project create pbl-sorteos-app --production-branch=main || echo "El proyecto ya existe"
+
+      - name: Comprobar la dirección de la web nueva
+        run: |
+          SUB=$(curl -fsS "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/pbl-sorteos-app" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                | python3 -c "import sys,json; print(json.load(sys.stdin)['result']['subdomain'])")
+          echo "Dirección de la web: https://$SUB"
+          echo "PBL_SUBDOMAIN=$SUB" >> "$GITHUB_ENV"
+
+      - name: Publicar en pbl-sorteos-app.pages.dev
+        run: npx --yes wrangler@4 pages deploy dist --project-name=pbl-sorteos-app --branch=main --commit-dirty=true

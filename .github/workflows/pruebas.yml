@@ -1,0 +1,18 @@
+# Comprueba la web en cada cambio (gratis en GitHub Actions).
+# El servidor es el de ClubSorteo: sus pruebas están en el repo Dempo87/clubSorteo.
+name: Pruebas
+on: [push, pull_request]
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Lector QR independiente (solo para comprobar el generador)
+        run: npm install --no-save jsqr@1.4.0
+      - run: npx tsc --noEmit -p .
+      - run: npx vitest run --environment node
+      - run: npm run build

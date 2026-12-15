@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.dempo87.clubsorteo",
+    "sha256_cert_fingerprints": ["81:1D:A7:1A:B0:1B:39:37:A4:81:31:25:D9:DD:05:F1:07:77:B6:F0:F9:BB:DC:09:9B:1E:B3:46:08:E9:56:34"]
+  }
+}]
