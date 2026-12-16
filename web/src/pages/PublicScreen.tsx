@@ -65,7 +65,7 @@ export default function PublicScreen() {
         )}
         {sales?.sales_open && <Link to={`/s/${id}/comprar${tokenQ}`} className="w-full max-w-sm rounded-2xl px-4 py-4 bg-dorado text-noche font-display text-2xl text-center">🎟️ Comprar números{sales.price != null && ` · ${euros(sales.price)}`}</Link>}
         {sales && !sales.sales_open && state.status === 'draft' && (
-          <p className="max-w-sm rounded-xl bg-white/5 border border-borde px-3 py-2 text-sm text-white/70">🎟️ Este sorteo no vende números por la app: pídeselos directamente al organizador.</p>)}
+          <p className="max-w-sm rounded-xl bg-white/5 border border-borde px-3 py-2 text-sm text-white/70">🎟️ Los números de este sorteo se venden en papel: pídeselos a un peñista.</p>)}
         <Button variant={sales?.sales_open ? 'ghost' : 'gold'} big onClick={() => { sound.unlock(); setEntered(true); }}>Entrar al sorteo 🔊</Button>
         <div className="flex flex-wrap justify-center gap-2">
           <Link to={`/s/${id}/papeleta`} className="rounded-xl px-4 py-2.5 bg-white/5 border border-borde font-semibold">¿He ganado?</Link>

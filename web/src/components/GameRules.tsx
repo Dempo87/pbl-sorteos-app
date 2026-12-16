@@ -12,10 +12,10 @@ export function GameRules(_: { topic?: RulesTopic }) {
       <H>🎟 Cómo se participa</H>
       <ul className="list-disc pl-5 space-y-1">
         <li>Cada sorteo tiene sus <b>bases</b> (premio, precio, fecha y entrega): están en su página, en «Bases de la rifa».</li>
-        <li>Los números se compran en papel a los peñistas o en la app. En la app se reservan sin crear cuenta y se pagan por Bizum o transferencia con el concepto que indica la papeleta.</li>
-        <li>Una reserva sin pagar caduca a las horas indicadas y sus números vuelven a quedar libres.</li>
-        <li>Solo entran en el bombo los números <b>pagados</b>: los de papel los registra la peña y los de la app, cuando el organizador confirma el pago.</li>
-        <li>Guarda el código de tu papeleta: sirve para comprobar en «¿He ganado?» si tu número ha salido.</li>
+        <li>Cada sorteo se vende <b>de una sola forma</b>, que indican sus bases: <b>en papel</b>, con los peñistas, o <b>en la app</b>. No se mezclan en un mismo sorteo.</li>
+        <li><b>Venta en papel:</b> la peña registra en la app los números vendidos. Guarda tu papeleta: es tu justificante.</li>
+        <li><b>Venta en la app:</b> los números se reservan sin crear cuenta y se pagan por Bizum o transferencia con el concepto que indica la papeleta. Una reserva sin pagar caduca a las horas indicadas y sus números vuelven a quedar libres. Guarda el código de tu papeleta digital: sirve para comprobar en «¿He ganado?» si tu número ha salido.</li>
+        <li>Solo entran en el bombo los números <b>vendidos</b>: los de papel los registra la peña y los de la app, cuando se confirma el pago.</li>
       </ul>
       <H>🔒 Lista cerrada y sorteo limpio</H>
       <ul className="list-disc pl-5 space-y-1">

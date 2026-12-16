@@ -48,6 +48,7 @@ export default function Home() {
             </Link>
             </OwnerLongPress>
             <div className="flex flex-wrap gap-2 px-3 pb-3">
+              {!r.sales_open && r.status === 'draft' && <p className="w-full text-sm text-white/70">🎟️ Venta en papel: pide tus números a un peñista.</p>}
               {r.sales_open && <Link to={`/s/${r.id}/comprar`} className="rounded-xl px-3 py-2 bg-dorado text-noche font-semibold text-sm">🎟️ Comprar números</Link>}
               <Link to={`/s/${r.id}`} className="rounded-xl px-3 py-2 bg-granate font-semibold text-sm">📺 Ver el sorteo</Link>
               <Link to={`/s/${r.id}/papeleta`} className="rounded-xl px-3 py-2 bg-white/5 border border-borde text-sm">¿He ganado?</Link>
