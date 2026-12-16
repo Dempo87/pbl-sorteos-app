@@ -3,7 +3,7 @@ import { audioRunning, playIntro, soundPrefs, startMusic, stopMusic } from '../l
 
 const SPARKS = [[8, 18, 0], [88, 12, .5], [4, 62, 1.1], [93, 58, .3], [20, 88, .8], [80, 90, 1.4]] as const;
 
-/** Animación de entrada con el icono de la app: escudo de la peña, papeletas y destellos (una vez por sesión). */
+/** Animación de entrada (unos 2 s) con el icono de la app, destellos y sonido (una vez por sesión). */
 export default function Intro() {
   const [show, setShow] = useState(() => { try { return !sessionStorage.getItem('pbl.intro'); } catch { return false; } });
   const [out, setOut] = useState(false);
@@ -30,7 +30,7 @@ export default function Intro() {
     const t0 = setTimeout(() => setQuiet(!audioRunning()), 300);
     const first = () => { sound(); setQuiet(false); };
     window.addEventListener('pointerdown', first, { once: true });
-    const b = setTimeout(close, 4200);
+    const b = setTimeout(close, 2000);
     return () => { clearTimeout(t0); clearTimeout(b); window.removeEventListener('pointerdown', first); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);

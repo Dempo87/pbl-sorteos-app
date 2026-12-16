@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Card, Button } from '../components/ui';
 import { isIOS, useInstall } from '../lib/install';
 
@@ -11,14 +11,22 @@ export default function InstallPage() {
   const [done, setDone] = useState(false);
   const nav = useNavigate();
   const ios = isIOS();
+  const [already, setAlready] = useState(false);
+  useEffect(() => {
+    // Chrome Android: ¿ya está instalada la app? (el manifiesto la declara como app relacionada)
+    const g = (navigator as { getInstalledRelatedApps?: () => Promise<unknown[]> }).getInstalledRelatedApps;
+    void g?.call(navigator).then((r) => setAlready(r.length > 0)).catch(() => {});
+  }, []);
+  if (installed) return <Navigate to="/" replace />;
   const open = () => { goFull(); nav('/'); window.dispatchEvent(new Event('pbl-intro')); };
   return (
     <main className="mx-auto max-w-md p-4 space-y-4 text-center">
       <img src="/icono-192.png" alt="" className="mx-auto h-28 w-28 rounded-3xl" />
       <h1 className="font-display text-4xl">PBL Sorteos</h1>
       <p className="text-lg text-white/80">Ten los sorteos de la peña en tu móvil, a pantalla completa y sin anuncios.</p>
-      {installed ? (
-        <Button big className="w-full !text-2xl !py-5" onClick={open}>▶ Entrar</Button>
+      {already && !done ? (
+        <Card className="space-y-2"><p className="text-xl">✅ Ya tienes la aplicación instalada.</p>
+          <p className="text-white/70">Ábrela desde el icono del escudo en tu pantalla de inicio.</p></Card>
       ) : done ? (
         <Card className="space-y-3">
           <p className="text-xl">✅ ¡Instalada! Ya tienes el escudo de PBL en tu pantalla de inicio.</p>
