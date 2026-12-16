@@ -10,7 +10,7 @@ if (typeof window !== 'undefined') {
 }
 
 export const isInstalled = () => typeof window !== 'undefined'
-  && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || !!document.fullscreenElement || (navigator as { standalone?: boolean }).standalone === true);
+  && (window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
 export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 /** canPrompt: el navegador permite instalar con un solo toque. */
