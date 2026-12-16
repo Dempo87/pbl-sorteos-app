@@ -1,6 +1,7 @@
 import { Navigate, Route, RouterProvider, createBrowserRouter, createRoutesFromElements, useLocation, useRouteError, BrowserRouter, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { DialogHost } from './lib/dialog';
+import { AalGate } from './components/TwoFactor';
 import { isConfigured } from './lib/supabase';
 import { SessionProvider, useSession } from './lib/session';
 import { Card, Spinner } from './components/ui';
@@ -78,6 +79,7 @@ export default function App() {
     <SessionProvider>
       <RouterProvider router={router!} />
       <DialogHost />
+      <AalGate />
     </SessionProvider>
   );
 }

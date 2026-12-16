@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { errorMessage, rpc } from '../../lib/api';
 import { myStaff } from '../../lib/extra';
-import { ownerDeleteRaffle } from '../../lib/ownerDelete';
+import { ownerDeleteRaffle, withStepUp } from '../../lib/ownerDelete';
 import type { Raffle } from '../../lib/types';
 import { Alert, Button, Field, Input, TextArea } from '../ui';
 
@@ -49,7 +49,7 @@ export default function OwnerTools({ raffle, onChanged }: { raffle: Raffle; onCh
     if (!Object.keys(p).length) return setMsg({ kind: 'error', text: 'No has cambiado nada.' });
     setBusy(true); setMsg(null);
     try {
-      await rpc<void>('owner_update_raffle', { p_raffle_id: raffle.id, p, p_reason: reason.trim() || 'Corrección del desarrollador' });
+      await withStepUp(() => rpc<void>('owner_update_raffle', { p_raffle_id: raffle.id, p, p_reason: reason.trim() || 'Corrección del desarrollador' }));
       setReason(''); setMsg({ kind: 'ok', text: 'Cambios guardados como desarrollador.' }); onChanged();
     } catch (err) { setMsg({ kind: 'error', text: errorMessage(err) }); }
     setBusy(false);

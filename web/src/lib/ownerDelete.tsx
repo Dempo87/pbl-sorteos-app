@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { ask, tell } from './dialog';
+import { ask, askText, tell } from './dialog';
 import { errorMessage, rpc } from './api';
 import { myStaff } from './extra';
 import { supabase } from './supabase';
@@ -19,11 +19,32 @@ export function useIsOwner(): boolean {
   return owner;
 }
 
+/** Si la cuenta tiene verificación en dos pasos y la sesión aún no la ha pasado, pide el código en el momento. */
+async function stepUp(): Promise<boolean> {
+  const f = await supabase.auth.mfa.listFactors();
+  const id = f.data?.totp.find((x) => x.status === 'verified')?.id;
+  if (!id) return false;
+  const code = await askText('🔐 Escribe el código de 6 cifras de tu app de verificación:');
+  if (code === null) return false;
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: id, code: code.replace(/\D/g, '') });
+  if (error) { await tell('Código incorrecto.'); return false; }
+  return true;
+}
+/** Ejecuta una acción de propietario; si el servidor pide el código de dos pasos, lo pregunta y la repite. */
+export async function withStepUp<T>(fn: () => Promise<T>): Promise<T> {
+  try { return await fn(); }
+  catch (e) {
+    if (!/dos pasos/i.test(errorMessage(e))) throw e;
+    if (!await stepUp()) throw new Error('Falta confirmar el código de verificación en dos pasos.');
+    return fn();
+  }
+}
+
 /** Borra el sorteo para todo el mundo (solo el servidor lo permite a la cuenta propietaria). true si se borró. */
 export async function ownerDeleteRaffle(id: string, name: string, reason = 'Borrado por el desarrollador'): Promise<boolean> {
   const ok = await ask(`¿Borrar «${name}» para todo el mundo?\n\nDesaparecerá de las listas y su enlace dejará de funcionar.`, { ok: 'Borrar', danger: true });
   if (!ok) return false;
-  try { await rpc<void>('owner_delete_raffle', { p_raffle_id: id, p_reason: reason }); return true; }
+  try { await withStepUp(() => rpc<void>('owner_delete_raffle', { p_raffle_id: id, p_reason: reason })); return true; }
   catch (e) { await tell(`No se ha podido borrar: ${errorMessage(e)}`); return false; }
 }
 
