@@ -47,6 +47,7 @@ export default function Home() {
                 <p className="text-xs text-white/50">{r.sold} números en el bombo{r.ticket_price != null && ` · ${r.ticket_price.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })} el número`}</p>
               </div>
             </Link>
+            {(r.status === 'draft' || r.status === 'closed') && r.draw_date && <Cuenta at={r.draw_date} />}
             </OwnerLongPress>
             <div className="flex flex-wrap gap-2 px-3 pb-3">
               {!r.sales_open && r.status === 'draft' && <p className="w-full text-sm text-white/70">🎟️ Venta en papel: pide tus números a un peñista.</p>}
@@ -63,4 +64,25 @@ export default function Home() {
       </p>
     </main>
   );
+}
+
+/** Cuenta atrás hasta el inicio del sorteo (se actualiza cada segundo). */
+function Cuenta({ at }: { at: string }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const ms = new Date(at).getTime() - now;
+  if (ms <= 0) return <p className="mt-3 rounded-xl bg-granate/40 border border-dorado/40 px-3 py-2 text-center text-sm font-semibold text-dorado">🔴 El sorteo está a punto de empezar…</p>;
+  const s = Math.floor(ms / 1000);
+  const parts: [number, string][] = [[Math.floor(s / 86400), 'días'], [Math.floor(s / 3600) % 24, 'horas'], [Math.floor(s / 60) % 60, 'min'], [s % 60, 'seg']];
+  return (
+    <div className="mt-3 rounded-xl bg-granate/30 border border-dorado/40 px-3 py-2" aria-label="Tiempo que falta para el sorteo">
+      <p className="text-center text-[11px] uppercase tracking-widest text-white/60">⏳ El sorteo empieza en</p>
+      <div className="mt-1 flex justify-center gap-3">
+        {parts.map(([n, l]) => (
+          <div key={l} className="text-center min-w-[3.2rem]">
+            <span className="block font-display text-3xl leading-none text-dorado tabular-nums">{String(n).padStart(2, '0')}</span>
+            <span className="text-[10px] uppercase tracking-wider text-white/50">{l}</span>
+          </div>))}
+      </div>
+    </div>);
 }
