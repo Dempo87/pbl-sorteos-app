@@ -20,11 +20,29 @@ export default function SealCard({ raffle }: { raffle: Raffle }) {
     if (logo.width) g.drawImage(logo, W / 2 - 110, 90, 220, 220 * logo.height / logo.width);
     g.textAlign = 'center'; g.fillStyle = '#d4af37'; g.font = 'bold 54px system-ui, sans-serif';
     g.fillText('SORTEO VERIFICADO', W / 2, 420);
-    g.fillStyle = '#fff'; g.font = 'bold 64px system-ui, sans-serif';
-    const words = raffle.name.split(' '); let line = ''; let y = 520;
-    for (const w of words) { const t = line ? `${line} ${w}` : w; if (g.measureText(t).width > W - 160) { g.fillText(line, W / 2, y); y += 76; line = w; } else line = t; }
-    g.fillText(line, W / 2, y);
-    if (raffle.prize) { g.fillStyle = '#d4af37'; g.font = '44px system-ui, sans-serif'; g.fillText(`🎁 ${raffle.prize}`, W / 2, y + 80); }
+    // Texto que se ajusta al ancho y reduce la letra si no cabe: nunca se corta.
+    const wrap = (txt: string, font: (px: number) => string, px: number, maxW: number, budget: number) => {
+      for (let size = px; size >= 24; size -= 2) {
+        g.font = font(size);
+        const lines: string[] = []; let line = '';
+        for (const w of txt.split(/\s+/).filter(Boolean)) {
+          const t = line ? `${line} ${w}` : w;
+          if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+        }
+        if (line) lines.push(line);
+        if (lines.length * size * 1.25 <= budget && lines.every((l) => g.measureText(l).width <= maxW)) return { lines, size };
+      }
+      g.font = font(24); return { lines: [txt.slice(0, 60) + '…'], size: 24 };
+    };
+    const maxW = W - 140; let y = 490;
+    const nm = wrap(raffle.name, (p) => `bold ${p}px system-ui, sans-serif`, 64, maxW, 170);
+    g.fillStyle = '#fff'; g.font = `bold ${nm.size}px system-ui, sans-serif`;
+    for (const l of nm.lines) { g.fillText(l, W / 2, y); y += nm.size * 1.2; }
+    if (raffle.prize) {
+      const pz = wrap(`🎁 ${raffle.prize}`, (p) => `${p}px system-ui, sans-serif`, 44, maxW, Math.max(60, 790 - y - 14));
+      g.fillStyle = '#d4af37'; g.font = `${pz.size}px system-ui, sans-serif`; y += 14;
+      for (const l of pz.lines) { g.fillText(l, W / 2, y); y += pz.size * 1.3; }
+    }
     const m = qrMatrix(verifyUrl); const size = 380; const cell = size / m.length; const qx = W / 2 - size / 2; const qy = 820;
     g.fillStyle = '#fff'; g.fillRect(qx - 24, qy - 24, size + 48, size + 48);
     g.fillStyle = '#000'; m.forEach((row, r) => row.forEach((on, col) => { if (on) g.fillRect(qx + col * cell, qy + r * cell, cell + 0.5, cell + 0.5); }));
