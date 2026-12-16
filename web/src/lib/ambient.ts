@@ -58,15 +58,39 @@ export function playReward(kind: 'buy' | 'chest' | 'prize' = 'prize') {
   }).catch(() => {});
 }
 
-/** Sonido de entrada: bombo girando y bola que cae. */
+/** Sonido de entrada futbolero (2 s): silbato del árbitro, murmullo de grada y redoble de bombo con palmas. */
 export function playIntro() {
   if (!soundPrefs().effects) return;
-  const a = audio(); if (!a) return;
+  const a = audio(); if (!a || !master) return;
   void a.resume().then(() => {
-    if (a.state !== 'running') return;
-    const t = a.currentTime;
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, t + i * 0.09, 0.6, 0.14, 'triangle'));
-    tone(130.8, t, 0.8, 0.12, 'sine');
+    if (a.state !== 'running' || !master) return;
+    const out = master;
+    const t = a.currentTime + 0.03;
+    // Grada: ruido filtrado que crece y se apaga
+    const len = Math.floor(a.sampleRate * 2.2);
+    const buf = a.createBuffer(1, len, a.sampleRate); const d = buf.getChannelData(0);
+    for (let k = 0; k < len; k++) d[k] = Math.random() * 2 - 1;
+    const crowd = a.createBufferSource(); crowd.buffer = buf;
+    const cf = a.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 700; cf.Q.value = 0.5;
+    const cg = a.createGain(); cg.gain.setValueAtTime(0.0001, t);
+    cg.gain.linearRampToValueAtTime(0.22, t + 1.1); cg.gain.exponentialRampToValueAtTime(0.0001, t + 2.1);
+    crowd.connect(cf); cf.connect(cg); cg.connect(out); crowd.start(t);
+    // Silbato: tono agudo con trino
+    const w = a.createOscillator(); const wg = a.createGain(); const lfo = a.createOscillator(); const lg = a.createGain();
+    w.type = 'sine'; w.frequency.value = 3000; lfo.frequency.value = 32; lg.gain.value = 130;
+    lfo.connect(lg); lg.connect(w.frequency);
+    wg.gain.setValueAtTime(0.0001, t); wg.gain.linearRampToValueAtTime(0.16, t + 0.03);
+    wg.gain.setValueAtTime(0.16, t + 0.32); wg.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    w.connect(wg); wg.connect(out); w.start(t); lfo.start(t); w.stop(t + 0.5); lfo.stop(t + 0.5);
+    // Bombo de grada «tum, tum, tum-tum-tum» con palmas
+    const hit = (when: number, f: number, v: number) => {
+      const o = a.createOscillator(); const g = a.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f * 1.8, when); o.frequency.exponentialRampToValueAtTime(f, when + 0.12);
+      g.gain.setValueAtTime(v, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.28);
+      o.connect(g); g.connect(out); o.start(when); o.stop(when + 0.3);
+    };
+    [0.55, 0.95, 1.35, 1.58, 1.8].forEach((x, k) => hit(t + x, 70, k < 3 ? 0.5 : 0.4));
+    [0.75, 1.15, 1.45, 1.69].forEach((x) => tone(1800, t + x, 0.05, 0.08, 'square'));
   }).catch(() => {});
 }
 

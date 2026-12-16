@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { audioRunning, playIntro, soundPrefs, startMusic, stopMusic } from '../lib/ambient';
+import { audioRunning, playIntro } from '../lib/ambient';
 
 const SPARKS = [[8, 18, 0], [88, 12, .5], [4, 62, 1.1], [93, 58, .3], [20, 88, .8], [80, 90, 1.4]] as const;
 
@@ -17,14 +17,13 @@ export default function Intro() {
 
   const close = () => {
     setOut(true);
-    if (!soundPrefs().music) stopMusic();
     setTimeout(() => setShow(false), 350);
   };
 
   useEffect(() => {
     if (!show) return;
     try { sessionStorage.setItem('pbl.intro', '1'); } catch { /* nada */ }
-    const sound = () => { playIntro(); void startMusic(true); };
+    const sound = () => { playIntro(); };
     sound();
     // Si el navegador aún no deja sonar, suena en el primer toque.
     const t0 = setTimeout(() => setQuiet(!audioRunning()), 300);
