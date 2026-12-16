@@ -12,6 +12,7 @@ import ClaimsTab from '../components/admin/ClaimsTab';
 import SalesTab from '../components/admin/SalesTab';
 import PrizeExtras from '../components/admin/PrizeExtras';
 import OwnerTools from '../components/admin/OwnerTools';
+import DangerCard from '../components/admin/DangerCard';
 import { canLeaveTab, useLeaveNotice } from '../lib/useUnsaved';
 
 const TABS = [
@@ -63,6 +64,7 @@ export default function RaffleAdmin() {
         ))}
       </nav>
       {tab === 'datos' && <fieldset disabled={locked} className="contents"><SettingsTab raffle={raffle} onSaved={reload} /></fieldset>}
+      {tab === 'datos' && <DangerCard raffle={raffle} onChanged={reload} />}
       {tab === 'participantes' && <fieldset disabled={locked} className="contents"><ParticipantsTab raffle={raffle} onChanged={reload} /></fieldset>}
       {tab === 'sorteo' && <DrawTab raffle={raffle} onChanged={reload} />}
       {tab === 'venta' && <SalesTab raffle={raffle} onChanged={reload} />}

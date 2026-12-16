@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { errorMessage, rpc } from '../../lib/api';
 import { myStaff } from '../../lib/extra';
+import { ownerDeleteRaffle } from '../../lib/ownerDelete';
 import type { Raffle } from '../../lib/types';
 import { Alert, Button, Field, Input, TextArea } from '../ui';
 
@@ -35,7 +36,6 @@ export default function OwnerTools({ raffle, onChanged }: { raffle: Raffle; onCh
   const num = (s: string) => s.trim() === '' ? '' : String(Number(s.replace(',', '.')));
 
   const save = async () => {
-    if (!reason.trim()) return setMsg({ kind: 'error', text: 'Escribe el motivo del cambio.' });
     const o = init(); const p: Record<string, unknown> = {};
     if (f.name.trim() && f.name !== o.name) p.name = f.name;
     if (f.prize !== o.prize) p.prize = f.prize;
@@ -49,26 +49,25 @@ export default function OwnerTools({ raffle, onChanged }: { raffle: Raffle; onCh
     if (!Object.keys(p).length) return setMsg({ kind: 'error', text: 'No has cambiado nada.' });
     setBusy(true); setMsg(null);
     try {
-      await rpc<void>('owner_update_raffle', { p_raffle_id: raffle.id, p, p_reason: reason });
+      await rpc<void>('owner_update_raffle', { p_raffle_id: raffle.id, p, p_reason: reason.trim() || 'Corrección del desarrollador' });
       setReason(''); setMsg({ kind: 'ok', text: 'Cambios guardados como desarrollador.' }); onChanged();
     } catch (err) { setMsg({ kind: 'error', text: errorMessage(err) }); }
     setBusy(false);
   };
 
   const remove = async () => {
-    if (!reason.trim()) return setMsg({ kind: 'error', text: 'Escribe el motivo del borrado.' });
-    if (!window.confirm(`¿Borrar «${raffle.name}»? Desaparecerá para todo el mundo.`)) return;
     setBusy(true); setMsg(null);
-    try { await rpc<void>('owner_delete_raffle', { p_raffle_id: raffle.id, p_reason: reason }); nav('/panel'); }
-    catch (err) { setMsg({ kind: 'error', text: errorMessage(err) }); setBusy(false); }
+    try { if (await ownerDeleteRaffle(raffle.id, raffle.name, reason.trim() || 'Borrado por el desarrollador')) nav('/panel'); }
+    finally { setBusy(false); }
   };
 
   return (
-    <details className="rounded-2xl border border-amber-500/60 bg-amber-950/30 p-4">
+    <details open={raffle.status === 'drawn' || raffle.status === 'archived' || (!!raffle.draw_date && new Date(raffle.draw_date) < new Date())}
+      className="rounded-2xl border border-amber-500/60 bg-amber-950/30 p-4">
       <summary className="cursor-pointer font-semibold text-amber-300">🛠 Herramientas del desarrollador</summary>
       <div className="mt-3 space-y-3">
         <p className="text-xs text-white/60">Solo las ves tú. Puedes cambiar o borrar este sorteo en cualquier estado, aunque esté publicado o ya realizado.
-          Los números sorteados no se tocan, para que el resultado siga pudiéndose verificar. Todo queda registrado con el motivo.</p>
+          Los números sorteados no se tocan, para que el resultado siga pudiéndose verificar. Todo queda registrado.</p>
         <Field label="Nombre"><Input value={f.name} onChange={set('name')} /></Field>
         <Field label="Premio"><Input value={f.prize} onChange={set('prize')} /></Field>
         <Field label="Descripción"><TextArea rows={3} value={f.description} onChange={set('description')} /></Field>
@@ -82,7 +81,7 @@ export default function OwnerTools({ raffle, onChanged }: { raffle: Raffle; onCh
           <Field label="Plazo de cada suplente (días)"><Input inputMode="numeric" value={f.sub} onChange={set('sub')} /></Field>
         </div>
         <Field label="Condiciones para reclamar"><TextArea rows={3} value={f.claim_conditions} onChange={set('claim_conditions')} /></Field>
-        <Field label="Motivo *"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej.: corregir una errata" /></Field>
+        <Field label="Motivo (opcional)"><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ej.: corregir una errata" /></Field>
         {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
         <div className="flex flex-wrap gap-2">
           <Button type="button" disabled={busy} onClick={() => void save()}>💾 Guardar como desarrollador</Button>

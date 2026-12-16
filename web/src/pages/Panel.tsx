@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { PENA_ORG } from '../lib/brand';
 import { raffleStatusLabel, type Organization, type Raffle } from '../lib/types';
 import { Alert, Button, Card, Input, Spinner } from '../components/ui';
+import { OwnerHint, OwnerLongPress } from '../lib/ownerDelete';
 
 /** Panel de los organizadores de la peña: sus sorteos y crear uno nuevo. */
 export default function Panel() {
@@ -13,6 +14,7 @@ export default function Panel() {
   const [raffles, setRaffles] = useState<Raffle[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const [gone, setGone] = useState<string[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -54,14 +56,17 @@ export default function Panel() {
       {raffles && raffles.length > 0 && (
         <Card className="space-y-2">
           <h2 className="font-display text-2xl">Sorteos de la peña</h2>
+          <OwnerHint />
           <ul className="space-y-2">
-            {raffles.filter((r) => !(r as Raffle & { deleted_at?: string | null }).deleted_at).map((r) => (
+            {raffles.filter((r) => !(r as Raffle & { deleted_at?: string | null }).deleted_at && !gone.includes(r.id)).map((r) => (
               <li key={r.id}>
+                <OwnerLongPress id={r.id} name={r.name} onDeleted={(id) => setGone((g) => [...g, id])}>
                 <Link to={`/panel/sorteo/${r.id}`} className="flex items-center justify-between gap-2 rounded-xl bg-noche border border-borde px-3 py-2.5">
                   <span className="min-w-0"><b className="block truncate">{r.name}</b>
                     <span className="text-xs text-white/50">{r.draw_date ? new Date(r.draw_date).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : 'Sin fecha'}{r.is_published ? '' : ' · sin publicar'}</span></span>
                   <span className="text-xs rounded-full bg-white/10 px-2 py-0.5 shrink-0">{raffleStatusLabel(r)}</span>
                 </Link>
+                </OwnerLongPress>
               </li>))}
           </ul>
         </Card>

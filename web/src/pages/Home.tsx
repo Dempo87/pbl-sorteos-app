@@ -5,6 +5,7 @@ import { PENA_ORG } from '../lib/brand';
 import { mediaUrl } from '../lib/supabase';
 import { raffleStatusLabel } from '../lib/types';
 import { Spinner } from '../components/ui';
+import { OwnerHint, OwnerLongPress } from '../lib/ownerDelete';
 
 export interface PeñaRaffle {
   id: string; name: string; prize: string; draw_date: string | null; status: string; ended_reason: string | null;
@@ -15,6 +16,7 @@ export interface PeñaRaffle {
 export default function Home() {
   const [list, setList] = useState<PeñaRaffle[] | null>(null);
   const [error, setError] = useState(false);
+  const [gone, setGone] = useState<string[]>([]);
   useEffect(() => { rpc<PeñaRaffle[]>('pbl_public_raffles', { p_org: PENA_ORG }).then(setList).catch(() => setError(true)); }, []);
   const fmt = (d: string) => new Date(d).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   return (
@@ -27,9 +29,11 @@ export default function Home() {
       {error && <p className="text-center text-sm text-white/60">No se han podido cargar los sorteos. Recarga en un momento.</p>}
       {!list && !error && <Spinner />}
       {list && list.length === 0 && <p className="text-center text-sm text-white/60">Ahora mismo no hay sorteos publicados.</p>}
+      <OwnerHint />
       <ul className="space-y-3">
-        {list?.map((r) => (
+        {list?.filter((r) => !gone.includes(r.id)).map((r) => (
           <li key={r.id} className="rounded-2xl bg-panel border border-borde overflow-hidden">
+            <OwnerLongPress id={r.id} name={r.name} onDeleted={(id) => setGone((g) => [...g, id])}>
             <Link to={`/s/${r.id}`} className="flex gap-3 p-3">
               {r.prize_image_path
                 ? <img src={mediaUrl(r.prize_image_path) ?? ''} alt="" className="h-24 w-24 rounded-xl object-cover shrink-0" />
@@ -42,6 +46,7 @@ export default function Home() {
                 <p className="text-xs text-white/50">{r.sold} números en el bombo{r.ticket_price != null && ` · ${r.ticket_price.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })} el número`}</p>
               </div>
             </Link>
+            </OwnerLongPress>
             <div className="flex flex-wrap gap-2 px-3 pb-3">
               {r.sales_open && <Link to={`/s/${r.id}/comprar`} className="rounded-xl px-3 py-2 bg-dorado text-noche font-semibold text-sm">🎟️ Comprar números</Link>}
               <Link to={`/s/${r.id}`} className="rounded-xl px-3 py-2 bg-granate font-semibold text-sm">📺 Ver el sorteo</Link>

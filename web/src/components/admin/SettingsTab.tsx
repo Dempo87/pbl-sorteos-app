@@ -1,9 +1,7 @@
-import { ask } from '../../lib/dialog';
 import { useEffect, useState, type FormEvent } from 'react';
 import { myOrganizationsFull, type PlanLimits } from '../../lib/extra';
 import type { Raffle } from '../../lib/types';
-import { archiveRaffle, deleteRaffle, errorMessage, isPlatformAdmin, setDrawSchedule, setPrizeValue, updateRaffle, uploadImage, type DrawStyle } from '../../lib/api';
-import { useNavigate } from 'react-router-dom';
+import { errorMessage, isPlatformAdmin, setDrawSchedule, setPrizeValue, updateRaffle, uploadImage, type DrawStyle } from '../../lib/api';
 import { mediaUrl } from '../../lib/supabase';
 import { embedUrl } from '../../lib/stream';
 import { Alert, Button, Card, Field, Input, Select, TextArea } from '../ui';
@@ -23,7 +21,6 @@ const toLocalInput = (iso: string | null) => {
 };
 
 export default function SettingsTab({ raffle, onSaved }: { raffle: Raffle; onSaved: () => void }) {
-  const nav = useNavigate();
   const [f, setF] = useState({
     name: raffle.name, description: raffle.description, prize: raffle.prize,
     prize_value: raffle.prize_value === null ? '' : String(raffle.prize_value),
@@ -212,45 +209,6 @@ export default function SettingsTab({ raffle, onSaved }: { raffle: Raffle; onSav
             <Input type="url" placeholder="https://www.youtube.com/watch?v=…" value={f.stream_url} onChange={set('stream_url')} />
             {f.stream_url && !embedUrl(f.stream_url) && <span className="text-xs text-amber-300">Enlace no reconocido</span>}
           </Field>
-        )}
-      </Card>
-
-      <Card className="space-y-3 border-red-900/60">
-        <h2 className="font-display text-xl">Eliminar o archivar</h2>
-        {(raffle.status === 'draft' || raffle.status === 'closed') && (
-          <>
-            <p className="text-sm text-white/60">{raffle.draw_date && new Date(raffle.draw_date) < new Date()
-              ? 'El sorteo está empezando: ya no se puede eliminar.'
-              : 'El sorteo aún no se ha realizado: puedes eliminarlo.'}</p>
-            <Button type="button" variant="danger" onClick={async () => {
-              if (!await ask(`¿Eliminar «${raffle.name}»? Desaparecerá de tu lista y su enlace dejará de funcionar.`)) return;
-              try { await deleteRaffle(raffle.id); nav('/panel'); } catch (err) { setMsg({ kind: 'error', text: errorMessage(err) }); }
-            }}>Eliminar sorteo</Button>
-          </>
-        )}
-        {raffle.status === 'drawn' && (
-          <>
-            <p className="text-sm text-white/60">
-              Un sorteo realizado no se puede eliminar, para que los resultados sigan pudiendo comprobarse (solo el administrador de PBL Sorteos puede retirarlo si incumple las normas).
-              Cuando termine, puedes archivarlo para que no salga en tu lista principal.
-            </p>
-            <Button type="button" variant="ghost" onClick={async () => {
-              try { await archiveRaffle(raffle.id, true); onSaved(); } catch (err) { setMsg({ kind: 'error', text: errorMessage(err) }); }
-            }}>Archivar</Button>
-          </>
-        )}
-        {raffle.status === 'archived' && raffle.ended_reason && (
-          <p className="text-sm text-white/60">
-            {raffle.ended_reason === 'no_participants' ? 'Este sorteo llegó a su hora sin participantes y se cerró solo.'
-              : raffle.ended_reason === 'not_held' ? 'Este sorteo venció sin realizarse y se cerró.'
-              : 'Este sorteo fue retirado por moderación.'}
-            Los sorteos finalizados solo los puede eliminar el administrador de PBL Sorteos.
-          </p>
-        )}
-        {raffle.status === 'archived' && !raffle.ended_reason && (
-          <Button type="button" variant="ghost" onClick={async () => {
-            try { await archiveRaffle(raffle.id, false); onSaved(); } catch (err) { setMsg({ kind: 'error', text: errorMessage(err) }); }
-          }}>Sacar del archivo</Button>
         )}
       </Card>
 
