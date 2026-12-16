@@ -1,7 +1,7 @@
 import { ask } from '../../lib/dialog';
 import { useState } from 'react';
 import type { Raffle } from '../../lib/types';
-import { errorMessage, setPublication } from '../../lib/api';
+import { errorMessage, participantStats, setPublication } from '../../lib/api';
 import { Alert, Button, Card, Field, Input, Select, copyText } from '../ui';
 import ViewerStats from './ViewerStats';
 import TrustCard from './TrustCard';
@@ -14,8 +14,11 @@ export default function ShareTab({ raffle, onChanged }: { raffle: Raffle; onChan
 
   const update = async (published: boolean, visibility: 'public' | 'private') => {
     const goingPublic = published && visibility === 'public' && !(raffle.is_published && raffle.visibility === 'public');
-    if (published && !raffle.is_published && raffle.pool_mode === 'sold_only' && !raffle.sales_enabled
-        && !await ask('No has activado la venta de números (pestaña «Venta»): nadie podrá comprar desde el anuncio y, si a la hora del sorteo no hay números registrados, se cerrará sin participantes.\n\n¿Publicar igualmente?')) return;
+    if (published && !raffle.is_published && raffle.pool_mode === 'sold_only' && !raffle.sales_enabled) {
+      // Venta en papel: basta con tener números cargados. Solo se avisa si no hay ninguno.
+      const n = await participantStats(raffle.id).then((x) => x.sold).catch(() => 0);
+      if (n === 0 && !await ask('Este sorteo es de venta en papel y aún no has cargado ningún número vendido (pestaña «Números»): si a la hora del sorteo no hay números, se cerrará sin participantes.\n\n¿Publicar igualmente?')) return;
+    }
     if (goingPublic && !await ask('Con acceso público ya no podrás cambiar la fecha ni la hora del sorteo. ¿Seguir?')) return;
     try { await setPublication(raffle.id, published, visibility); onChanged(); } catch (e) { setError(errorMessage(e)); }
   };
