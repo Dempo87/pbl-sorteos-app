@@ -67,10 +67,12 @@ export default function SettingsTab({ raffle, onSaved }: { raffle: Raffle; onSav
   const save = async (e?: FormEvent) => {
     e?.preventDefault();
     // Sin publicar se puede guardar a medias (queda como borrador); publicado, todo lo obligatorio debe estar.
-    if (rangeErr || (reqErr && raffle.is_published)) { setMsg({ kind: 'error', text: rangeErr ?? reqErr! }); throw new Error('validación'); }
+    const draft = !raffle.is_published;
+    if (!draft && (rangeErr || reqErr)) { setMsg({ kind: 'error', text: rangeErr ?? reqErr! }); throw new Error('validación'); }
     setBusy(true); setMsg(null);
+    const skipped: string[] = [];
     const p: Record<string, unknown> = {
-      name: f.name, description: f.description, prize: f.prize,
+      ...(f.name.trim() ? { name: f.name } : {}), description: f.description, prize: f.prize,
       ...(dateLocked ? {} : { draw_date: f.draw_date ? new Date(f.draw_date).toISOString() : null }),
       after_expiry: f.after_expiry,
       winner_claim_period: f.winner_days ? `${+f.winner_days} days` : null,
@@ -78,20 +80,30 @@ export default function SettingsTab({ raffle, onSaved }: { raffle: Raffle; onSav
       claim_conditions: f.claim_conditions,
       stream_mode: f.stream_mode, stream_url: f.stream_mode === 'external' ? f.stream_url : null,
     };
-    if (listOpen) Object.assign(p, {
-      number_min: +f.number_min, number_max: +f.number_max, pool_mode: f.pool_mode, max_results: +f.max_results,
-    });
+    if (listOpen) {
+      // En borrador, un rango a medias no impide guardar lo demás: se queda el que había.
+      if (!rangeErr) Object.assign(p, { number_min: +f.number_min, number_max: +f.number_max });
+      else skipped.push('el rango de números');
+      Object.assign(p, { pool_mode: f.pool_mode });
+      if (+f.max_results >= 1 && +f.max_results <= 10) p.max_results = +f.max_results; else skipped.push('los números a extraer');
+    }
     if (paceEditable) Object.assign(p, {
       delay_first_seconds: Math.min(300, +f.delay_first_seconds || 0), delay_top_seconds: Math.min(300, +f.delay_top_seconds || 0),
       delay_rest_seconds: Math.min(300, +f.delay_rest_seconds || 0), top_count: 3,
     });
-    const pv = f.prize_value.trim() === '' ? null : Number(f.prize_value.replace(',', '.'));
-    if (pv !== null && (!Number.isFinite(pv) || pv < 0)) { setMsg({ kind: 'error', text: 'El valor del premio debe ser un número en euros.' }); setBusy(false); throw new Error('valor'); }
+    let pv: number | null = f.prize_value.trim() === '' ? null : Number(f.prize_value.replace(',', '.'));
+    if (pv !== null && (!Number.isFinite(pv) || pv < 0)) {
+      if (!draft) { setMsg({ kind: 'error', text: 'El valor del premio debe ser un número en euros.' }); setBusy(false); throw new Error('valor'); }
+      pv = raffle.prize_value; skipped.push('el valor del premio');
+    }
     try {
       await updateRaffle(raffle.id, p);
       if (pv !== raffle.prize_value) await setPrizeValue(raffle.id, pv);
       if (paceEditable && f.draw_style !== (raffle.draw_style ?? 'animated')) await setDrawSchedule('raffle', raffle.id, null, f.draw_style);
-      setBase(f); setMsg(reqErr ? { kind: 'ok', text: `Guardado como borrador. Para publicarlo falta: ${reqErr.replace(/\.$/, '').toLowerCase()}.` } : { kind: 'ok', text: 'Guardado.' }); onSaved(); }
+      setBase(f);
+      const pend = [reqErr ?? rangeErr].filter(Boolean).map((t) => t!.replace(/\.$/, '').toLowerCase());
+      setMsg(pend.length || skipped.length ? { kind: 'ok', text: `Guardado como borrador.${skipped.length ? ` No se ha guardado ${skipped.join(' ni ')} porque está incompleto.` : ''}${pend.length ? ` Para publicarlo falta: ${pend.join('; ')}.` : ''}` } : { kind: 'ok', text: 'Guardado.' });
+      onSaved(); }
     catch (err) { setMsg({ kind: 'error', text: errorMessage(err) }); setBusy(false); throw err; }
     setBusy(false);
   };
@@ -106,7 +118,7 @@ export default function SettingsTab({ raffle, onSaved }: { raffle: Raffle; onSav
   };
 
   return (
-    <form onSubmit={(e) => { save(e).catch(() => {}); }} className="space-y-4">
+    <form noValidate={!raffle.is_published} onSubmit={(e) => { save(e).catch(() => {}); }} className="space-y-4">
       {leaveDialog}
       {dirty && <p className="sticky top-[110px] z-20 rounded-xl bg-amber-900/80 border border-amber-600 px-3 py-1.5 text-xs">Tienes cambios sin guardar</p>}
       <Card className="space-y-3">
@@ -244,7 +256,7 @@ export default function SettingsTab({ raffle, onSaved }: { raffle: Raffle; onSav
 
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       <div className="fixed bottom-0 inset-x-0 p-3 bg-noche/95 border-t border-borde">
-        <Button type="submit" big className="w-full max-w-3xl mx-auto block" disabled={busy || !!rangeErr}>{busy ? 'Guardando…' : rangeErr ? 'Corrige el rango de números' : reqErr && !raffle.is_published ? 'Guardar borrador' : 'Guardar cambios'}</Button>
+        <Button type="submit" big className="w-full max-w-3xl mx-auto block" disabled={busy || (!!rangeErr && raffle.is_published)}>{busy ? 'Guardando…' : rangeErr && raffle.is_published ? 'Corrige el rango de números' : (reqErr || rangeErr) && !raffle.is_published ? 'Guardar borrador' : 'Guardar cambios'}</Button>
       </div>
     </form>
   );

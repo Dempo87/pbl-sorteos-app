@@ -11,6 +11,7 @@ import ShareTab from '../components/admin/ShareTab';
 import ClaimsTab from '../components/admin/ClaimsTab';
 import SalesTab from '../components/admin/SalesTab';
 import PrizeExtras from '../components/admin/PrizeExtras';
+import OwnerTools from '../components/admin/OwnerTools';
 import { canLeaveTab, useLeaveNotice } from '../lib/useUnsaved';
 
 const TABS = [
@@ -51,6 +52,7 @@ export default function RaffleAdmin() {
         {raffle.draw_date ? ` · ${locked ? 'Venció' : 'Vence (sorteo)'} ${fmt(raffle.draw_date, true)}` : ' · Sin fecha de sorteo'}
       </p>
       {locked && <LockedBanner />}
+      <OwnerTools raffle={raffle} onChanged={reload} />
       {!locked && raffle.status === 'draft' && <Checklist raffle={raffle} go={(t) => { if (canLeaveTab()) setTab(t); }} />}
       <nav className="sticky top-[61px] z-30 -mx-4 px-4 py-2 bg-noche/95 backdrop-blur grid grid-cols-6 gap-1">
         {TABS.map(([k, label]) => (
