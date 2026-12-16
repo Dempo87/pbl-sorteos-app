@@ -22,13 +22,13 @@ export function GameRules(_: { topic?: RulesTopic }) {
         <li>Antes del sorteo se cierra la lista de números y se publican los rangos que entran, con una huella digital (SHA-256) que demuestra que la lista no cambia después.</li>
         <li>Al cerrar se sella también una semilla secreta. Al terminar se publica y cualquiera puede recalcular los resultados en «Verificar».</li>
         <li>Si la lista se reabre por un error, queda a la vista el motivo y qué habría salido con la lista anterior.</li>
-        <li>Pasada la fecha, el sorteo queda bloqueado: los organizadores no pueden cambiar sus datos ni aplazarlo. Solo el administrador de la app puede corregir un error evidente y queda registrado. Los números extraídos no se pueden modificar y cualquiera puede comprobarlos en «Verificar».</li>
+        <li>Pasada la fecha, el sorteo queda bloqueado: los organizadores no pueden cambiar sus datos ni aplazarlo. Los números extraídos no se pueden modificar y cualquiera puede comprobarlos en «Verificar».</li>
       </ul>
       <H>🏆 Ganador y suplentes</H>
       <ul className="list-disc pl-5 space-y-1">
         <li>Se extraen varios números en orden: el primero gana y los siguientes son suplentes.</li>
         <li>El ganador tiene el plazo que fijan las bases para reclamar. Si no lo hace, el premio pasa al siguiente número, con su propio plazo, y así hasta agotar la lista.</li>
-        <li>Para cobrar hay que demostrar el número: la papeleta en papel o el código de la papeleta digital, según digan las bases.</li>
+        <li>Para cobrar hay que demostrar el número: la papeleta en papel o, si compraste en la app, la papeleta digital con su código QR.</li>
       </ul>
       <H>🛡 Conducta</H>
       <p>No se permite, y supone anular la reserva o la participación:</p>
