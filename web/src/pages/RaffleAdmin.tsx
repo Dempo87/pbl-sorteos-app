@@ -13,6 +13,7 @@ import ClaimsTab from '../components/admin/ClaimsTab';
 import SalesTab from '../components/admin/SalesTab';
 import PrizeExtras from '../components/admin/PrizeExtras';
 import OwnerTools from '../components/admin/OwnerTools';
+import PublishBanner from '../components/admin/PublishBanner';
 import DangerCard from '../components/admin/DangerCard';
 import { useLeaveNotice } from '../lib/useUnsaved';
 
@@ -22,7 +23,7 @@ const TABS = [
   ['venta', 'Venta'],
   ['sorteo', 'Sorteo'],
   ['premio', 'Premio'],
-  ['compartir', 'Compartir'],
+  ['compartir', 'Publicar'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
@@ -56,6 +57,7 @@ export default function RaffleAdmin() {
         {raffle.published_at ? ` · Publicado ${fmt(raffle.published_at)}` : ' · Sin publicar'}
         {raffle.draw_date ? ` · ${locked ? 'Venció' : 'Vence (sorteo)'} ${fmt(raffle.draw_date, true)}` : ' · Sin fecha de sorteo'}
       </p>
+      <PublishBanner raffle={raffle} onChanged={reload} goShare={() => show('compartir')} />
       {locked && <LockedBanner />}
       <OwnerTools raffle={raffle} onChanged={reload} />
       {!locked && raffle.status === 'draft' && <Checklist raffle={raffle} go={show} />}
