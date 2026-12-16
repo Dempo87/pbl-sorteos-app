@@ -106,8 +106,8 @@ function softKey(a: AudioContext, out: AudioNode, f: number, t: number) {
   o.connect(g); g.connect(out); o.start(t); o.stop(t + 3.6);
 }
 
-export async function startMusic() {
-  if (!soundPrefs().music || musicTimer) return;
+export async function startMusic(force = false) {
+  if ((!force && !soundPrefs().music) || musicTimer) return;
   const a = audio(); if (!a || !master) return;
   try { await a.resume(); } catch { return; }
   if (a.state !== 'running') return;
@@ -136,6 +136,8 @@ export function stopMusic() {
 }
 
 /** Arranca el audio en el primer toque (requisito de los navegadores). */
+export const audioRunning = () => ctx?.state === 'running';
+
 export function armAudioOnFirstTouch() {
   const go = () => {
     const a = audio(); void a?.resume();
