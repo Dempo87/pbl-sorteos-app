@@ -18,7 +18,7 @@ export default function Intro() {
   const close = () => {
     setOut(true);
     if (!soundPrefs().music) stopMusic();
-    setTimeout(() => setShow(false), 500);
+    setTimeout(() => setShow(false), 350);
   };
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export default function Intro() {
   if (!show) return null;
   return (
     <div onClick={close}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,#5a0f22_0%,#140a0d_72%)] transition-opacity duration-500 ${out ? 'opacity-0' : 'opacity-100'}`}>
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,#5a0f22_0%,#140a0d_72%)] transition-opacity duration-300 ${out ? 'opacity-0' : 'opacity-100'}`}>
       {SPARKS.map(([x, y, d], i) => (
         <span key={i} className="absolute text-2xl intro-spark" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }}>✨</span>))}
       <div className="relative intro-float">
