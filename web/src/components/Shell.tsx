@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useSession } from '../lib/session';
 import Intro from './Intro';
+import BackGuard from './BackGuard';
 
 /** Marco común: cabecera con el escudo y enlaces. Las pantallas del sorteo en directo van a pantalla completa. */
 export default function Shell() {
@@ -9,6 +10,7 @@ export default function Shell() {
   return (
     <>
       <Intro />
+      <BackGuard />
       <header className="sticky top-0 z-40 bg-noche/95 backdrop-blur border-b border-borde">
         <div className="mx-auto max-w-3xl flex items-center gap-2 px-3 py-2">
           <Link to="/" className="flex items-center gap-2 mr-auto min-w-0">
