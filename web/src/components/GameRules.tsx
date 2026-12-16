@@ -22,7 +22,7 @@ export function GameRules(_: { topic?: RulesTopic }) {
         <li>Antes del sorteo se cierra la lista de números y se publican los rangos que entran, con una huella digital (SHA-256) que demuestra que la lista no cambia después.</li>
         <li>Al cerrar se sella también una semilla secreta. Al terminar se publica y cualquiera puede recalcular los resultados en «Verificar».</li>
         <li>Si la lista se reabre por un error, queda a la vista el motivo y qué habría salido con la lista anterior.</li>
-        <li>Pasada la fecha, el sorteo queda bloqueado: nadie puede cambiar sus datos ni aplazarlo.</li>
+        <li>Pasada la fecha, el sorteo queda bloqueado: los organizadores no pueden cambiar sus datos ni aplazarlo. Solo el administrador de la app puede corregir un error evidente y queda registrado. Los números extraídos no se pueden modificar y cualquiera puede comprobarlos en «Verificar».</li>
       </ul>
       <H>🏆 Ganador y suplentes</H>
       <ul className="list-disc pl-5 space-y-1">
@@ -37,7 +37,7 @@ export function GameRules(_: { topic?: RulesTopic }) {
         <li>Reservar muchos números sin intención de pagarlos.</li>
         <li>Intentar falsificar una papeleta o un justificante de pago.</li>
       </ul>
-      <p>La peña puede anular una reserva sin pagar y vetar un contacto que incumpla estas normas.</p>
+      <p>La peña puede anular una reserva o una participación que incumpla estas normas.</p>
       <p className="text-xs text-white/50 pt-2">Condiciones de uso de la app: <Link to="/condiciones" className="underline">Condiciones</Link> · <Link to="/privacidad" className="underline">Privacidad</Link>.</p>
     </div>
   );
