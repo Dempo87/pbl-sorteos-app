@@ -15,6 +15,7 @@ import Verify from './pages/Verify';
 import ActaPage from './pages/ActaPage';
 import BuyTickets from './pages/BuyTickets';
 import TicketPage from './pages/TicketPage';
+import InstallPage from './pages/Install';
 import RulesPage from './components/GameRules';
 import { PrivacyPage, TermsPage } from './pages/Legal';
 
@@ -58,6 +59,7 @@ const router = isConfigured ? createBrowserRouter(createRoutesFromElements(
   <Route element={<Layout />} errorElement={<RouteError />}>
     <Route path="/" element={<Home />} />
     <Route path="/entrar" element={<Login />} />
+    <Route path="/instalar" element={<InstallPage />} />
     <Route path="/reglas" element={<RulesPage />} />
     <Route path="/privacidad" element={<PrivacyPage />} />
     <Route path="/condiciones" element={<TermsPage />} />

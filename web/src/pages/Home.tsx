@@ -5,6 +5,7 @@ import { PENA_ORG } from '../lib/brand';
 import { mediaUrl } from '../lib/supabase';
 import { raffleStatusLabel } from '../lib/types';
 import { Spinner } from '../components/ui';
+import { isInstalled } from '../lib/install';
 import { OwnerHint, OwnerLongPress } from '../lib/ownerDelete';
 
 export interface PeñaRaffle {
@@ -55,6 +56,7 @@ export default function Home() {
             </div>
           </li>))}
       </ul>
+      {!isInstalled() && <Link to="/instalar" className="block mx-auto w-full max-w-sm rounded-2xl px-4 py-3 bg-dorado text-noche font-display text-xl text-center">📲 Instalar la aplicación</Link>}
       <p className="text-center text-xs text-white/40">
         <Link to="/reglas" className="underline">Normas</Link> · <Link to="/condiciones" className="underline">Condiciones</Link> · <Link to="/privacidad" className="underline">Privacidad</Link>
         <br />Peña Bendita Locura · una app de Dempo Studio87
