@@ -44,7 +44,10 @@ function CloseList({ raffle, onChanged }: { raffle: Raffle; onChanged: () => voi
 
 function Prepare({ raffle, onChanged }: { raffle: Raffle; onChanged: () => void }) {
   const [snap, setSnap] = useState<Snapshot | null>(null);
-  const [checked, setChecked] = useState(false);
+  // La casilla de revisión se recuerda por sorteo y versión de la lista: no se pierde al cambiar de pestaña ni al recargar.
+  const ckKey = `pbl.revisado.${raffle.id}`;
+  const [checked, setCheckedRaw] = useState(() => { try { return localStorage.getItem(ckKey) === '1'; } catch { return false; } });
+  const setChecked = (v: boolean) => { setCheckedRaw(v); try { if (v) localStorage.setItem(ckKey, '1'); else localStorage.removeItem(ckKey); } catch { /* sin almacenamiento */ } };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { activeSnapshot(raffle).then(setSnap).catch((e) => setError(errorMessage(e))); }, [raffle]);

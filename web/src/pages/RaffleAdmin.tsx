@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { errorMessage, getRaffle } from '../lib/api';
+import { deleteRaffle, errorMessage, getRaffle, setPublication } from '../lib/api';
+import { ask } from '../lib/dialog';
 import type { Raffle } from '../lib/types';
 import { raffleStatusLabel } from '../lib/types';
 import { Alert, Spinner } from '../components/ui';
@@ -13,7 +14,7 @@ import SalesTab from '../components/admin/SalesTab';
 import PrizeExtras from '../components/admin/PrizeExtras';
 import OwnerTools from '../components/admin/OwnerTools';
 import DangerCard from '../components/admin/DangerCard';
-import { canLeaveTab, useLeaveNotice } from '../lib/useUnsaved';
+import { useLeaveNotice } from '../lib/useUnsaved';
 
 const TABS = [
   ['datos', 'Datos'],
@@ -30,12 +31,15 @@ export default function RaffleAdmin() {
   const [raffle, setRaffle] = useState<Raffle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('datos');
+  // Las pestañas visitadas siguen montadas (ocultas): nada de lo escrito o marcado se pierde al cambiar de pestaña.
+  const [seen, setSeen] = useState<Set<Tab>>(() => new Set<Tab>(['datos']));
+  const show = (t: Tab) => { setSeen((s) => (s.has(t) ? s : new Set(s).add(t))); setTab(t); };
 
   const reload = useCallback(async () => {
     try { setRaffle(await getRaffle(id)); } catch (e) { setError(errorMessage(e)); }
   }, [id]);
   useEffect(() => { void reload(); }, [reload]);
-  useLeaveNotice(raffle ? leaveNotice(raffle, (t) => setTab(t)) : null);
+  useLeaveNotice(raffle ? leaveNotice(raffle, show, reload) : null);
 
   if (error) return <main className="p-6"><Alert>{error}</Alert></main>;
   if (!raffle) return <Spinner />;
@@ -54,24 +58,29 @@ export default function RaffleAdmin() {
       </p>
       {locked && <LockedBanner />}
       <OwnerTools raffle={raffle} onChanged={reload} />
-      {!locked && raffle.status === 'draft' && <Checklist raffle={raffle} go={(t) => { if (canLeaveTab()) setTab(t); }} />}
+      {!locked && raffle.status === 'draft' && <Checklist raffle={raffle} go={show} />}
       <nav className="sticky top-[61px] z-30 -mx-4 px-4 py-2 bg-noche/95 backdrop-blur grid grid-cols-6 gap-1">
         {TABS.map(([k, label]) => (
-          <button key={k} onClick={() => { if (k !== tab && canLeaveTab()) setTab(k); }}
+          <button key={k} onClick={() => { if (k !== tab) show(k); }}
             className={`rounded-xl py-2.5 text-[11px] sm:text-sm font-semibold ${tab === k ? 'bg-granate text-white' : 'bg-white/5 text-white/60'}`}>
             {label}
           </button>
         ))}
       </nav>
-      {tab === 'datos' && <fieldset disabled={locked} className="contents"><SettingsTab raffle={raffle} onSaved={reload} /></fieldset>}
-      {tab === 'datos' && <DangerCard raffle={raffle} onChanged={reload} />}
-      {tab === 'participantes' && <fieldset disabled={locked} className="contents"><ParticipantsTab raffle={raffle} onChanged={reload} /></fieldset>}
-      {tab === 'sorteo' && <DrawTab raffle={raffle} onChanged={reload} />}
-      {tab === 'venta' && <SalesTab raffle={raffle} onChanged={reload} />}
-      {tab === 'premio' && <><fieldset disabled={locked} className="contents"><PrizeExtras raffle={raffle} onChanged={reload} /></fieldset><ClaimsTab raffle={raffle} onChanged={reload} /></>}
-      {tab === 'compartir' && <ShareTab raffle={raffle} onChanged={reload} />}
+      <Pane on={tab === 'datos'} seen={seen.has('datos')}><fieldset disabled={locked} className="contents"><SettingsTab raffle={raffle} onSaved={reload} /></fieldset><DangerCard raffle={raffle} onChanged={reload} /></Pane>
+      <Pane on={tab === 'participantes'} seen={seen.has('participantes')}><fieldset disabled={locked} className="contents"><ParticipantsTab raffle={raffle} onChanged={reload} /></fieldset></Pane>
+      <Pane on={tab === 'sorteo'} seen={seen.has('sorteo')}><DrawTab raffle={raffle} onChanged={reload} /></Pane>
+      <Pane on={tab === 'venta'} seen={seen.has('venta')}><SalesTab raffle={raffle} onChanged={reload} /></Pane>
+      <Pane on={tab === 'premio'} seen={seen.has('premio')}><fieldset disabled={locked} className="contents"><PrizeExtras raffle={raffle} onChanged={reload} /></fieldset><ClaimsTab raffle={raffle} onChanged={reload} /></Pane>
+      <Pane on={tab === 'compartir'} seen={seen.has('compartir')}><ShareTab raffle={raffle} onChanged={reload} /></Pane>
     </main>
   );
+}
+
+/** Una pestaña: se monta la primera vez que se abre y después solo se oculta. */
+function Pane({ on, seen, children }: { on: boolean; seen: boolean; children: ReactNode }) {
+  if (!seen) return null;
+  return <div hidden={!on} className="space-y-4">{children}</div>;
 }
 
 const fmt = (d: string, time = false) => new Date(d).toLocaleString('es-ES', time ? { dateStyle: 'short', timeStyle: 'short' } : { dateStyle: 'short' });
@@ -97,16 +106,22 @@ function pending(r: Raffle) {
   return out;
 }
 
-function leaveNotice(r: Raffle, go: (t: Tab) => void) {
+function leaveNotice(r: Raffle, go: (t: Tab) => void, reload: () => Promise<void>) {
   if (r.status !== 'draft' || (r.draw_date && new Date(r.draw_date) < new Date())) return null;
   const p = pending(r).filter((x) => !x.optional);
-  if (!p.length) return null;
   return {
-    title: r.is_published ? 'Tu sorteo aún no está listo' : 'Se queda como borrador',
-    text: `${r.is_published ? '' : 'El sorteo no está publicado: queda guardado como borrador en tu panel.\n'}`
-      + `${r.visibility !== 'public' || !r.is_published ? 'Si no se publica con acceso público no saldrá en la portada.\n' : ''}`
-      + `Falta: ${p.map((x) => x.text.toLowerCase()).join('; ')}.`,
-    go: { label: 'Terminarlo ahora', run: () => go(p[0].tab) },
+    title: '¿Qué hacemos con el sorteo?',
+    text: `${r.is_published ? 'Ahora está publicado.' : 'Ahora no está publicado: queda guardado como borrador en tu panel.'}`
+      + `${p.length ? `\nAún falta: ${p.map((x) => x.text.toLowerCase()).join('; ')}.` : ''}`,
+    leaveLabel: r.is_published ? 'Salir y dejarlo publicado' : '📝 Dejar como borrador y salir',
+    actions: [
+      ...(r.is_published ? [{ label: '📝 Pasar a borrador (despublicar) y salir', run: async () => {
+        await setPublication(r.id, false, r.visibility); await reload(); return true; } }] : []),
+      { label: '🗑 Borrar el sorteo', variant: 'danger' as const, run: async () => {
+        if (!await ask(`¿Eliminar «${r.name}»? Desaparecerá de tu lista y su enlace dejará de funcionar.`, { ok: 'Eliminar', danger: true })) return false;
+        await deleteRaffle(r.id); return true; } },
+    ],
+    go: p.length ? { label: 'Terminarlo ahora', run: () => go(p[0].tab) } : undefined,
   };
 }
 

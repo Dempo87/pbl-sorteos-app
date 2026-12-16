@@ -7,7 +7,9 @@ import { Button } from '../components/ui';
  * Hay un único vigilante (LeaveGuard, montado en el Layout) porque el router solo admite un bloqueo a la vez.
  */
 type Dirty = { onSave?: () => Promise<unknown> | unknown; onDiscard?: () => void; saveLabel?: string; note?: string; strict?: boolean };
-type Notice = { title: string; text: string; go?: { label: string; run: () => void } };
+type Notice = { title: string; text: string; leaveLabel?: string; go?: { label: string; run: () => void };
+  /** Botones extra al salir (p. ej. dejar como borrador o borrar). run devuelve true si se puede salir ya. */
+  actions?: { label: string; variant?: 'gold' | 'ghost' | 'danger'; run: () => Promise<boolean> | boolean }[] };
 const dirtyForms = new Map<symbol, Dirty>();
 const notices = new Map<symbol, Notice>();
 const listeners = new Set<() => void>();
@@ -20,8 +22,16 @@ export function canLeaveTab(): boolean {
   return confirm('Tienes cambios sin guardar en esta pestaña. Si cambias, se perderán. ¿Cambiar de pestaña?');
 }
 
+/** ¿Hay cambios sin guardar en alguna pestaña? */
+export const hasUnsaved = () => dirtyForms.size > 0;
+
+/** Guarda todos los formularios con cambios. Lanza si alguno falla. */
+export async function saveAllDirty() {
+  for (const d of [...dirtyForms.values()]) await d.onSave?.();
+}
+
 /** Tras enviar con éxito: deja salir sin preguntar. */
-export function releaseDirty() { dirtyForms.clear(); emit(); }
+export function releaseDirty() { dirtyForms.clear(); notices.clear(); emit(); }
 
 /** Registra un formulario con cambios sin guardar. Devuelve null (el diálogo lo pinta LeaveGuard); se mantiene por compatibilidad. */
 export function useUnsaved(dirty: boolean, onSave?: () => Promise<unknown> | unknown, opts?: { saveLabel?: string; note?: string; onDiscard?: () => void; strict?: boolean }) {
@@ -66,6 +76,7 @@ export function LeaveGuard() {
           <h2 className="font-display text-2xl">¿Salir sin guardar?</h2>
           <p className="text-sm text-white/70">Tienes cambios sin guardar. Si sales ahora se perderán.</p>
           {dirty.note && <p className="text-xs text-amber-200">{dirty.note}</p>}
+          {notice && <p className="text-xs text-white/60 whitespace-pre-line">{notice.text}</p>}
         </> : notice && <>
           <h2 className="font-display text-2xl">{notice.title}</h2>
           <p className="text-sm text-white/70 whitespace-pre-line">{notice.text}</p>
@@ -75,8 +86,13 @@ export function LeaveGuard() {
             setBusy(true);
             try { await dirty.onSave!(); setBusy(false); leave(); } catch { setBusy(false); blocker.reset(); }
           }}>{busy ? 'Guardando…' : dirty.saveLabel ?? 'Guardar y salir'}</Button>}
+          {notice?.actions?.map((a) => (
+            <Button key={a.label} variant={a.variant ?? 'ghost'} disabled={busy} onClick={async () => {
+              setBusy(true);
+              try { if (await a.run()) { setBusy(false); leave(); } else { setBusy(false); } } catch { setBusy(false); }
+            }}>{a.label}</Button>))}
           {!dirty && notice?.go && <Button variant="gold" onClick={() => { blocker.reset(); notice.go!.run(); }}>{notice.go.label}</Button>}
-          <Button variant={dirty ? 'danger' : 'ghost'} onClick={() => { dirtyForms.forEach((d) => d.onDiscard?.()); leave(); }}>{dirty ? 'Salir sin guardar' : 'Salir igualmente'}</Button>
+          <Button variant={dirty ? 'danger' : 'ghost'} onClick={() => { dirtyForms.forEach((d) => d.onDiscard?.()); leave(); }}>{dirty ? 'Salir sin guardar' : notice?.leaveLabel ?? 'Salir igualmente'}</Button>
           <Button variant="ghost" onClick={() => blocker.reset()}>{dirty ? 'Seguir editando' : 'Quedarme'}</Button>
         </div>
       </div>

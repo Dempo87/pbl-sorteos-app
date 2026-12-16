@@ -8,6 +8,7 @@ import { usePublicState } from '../lib/usePublicState';
 import { mediaUrl } from '../lib/supabase';
 import * as sound from '../lib/sound';
 import TrustStrip from '../components/TrustStrip';
+import SponsorLogos from '../components/SponsorLogos';
 import RaffleInfo from '../components/RaffleInfo';
 import Replay from '../components/Replay';
 import { RulesButton } from '../components/GameRules';
@@ -102,6 +103,7 @@ export default function PublicScreen() {
         className="fixed bottom-3 right-3 z-40 rounded-full bg-black/60 border border-borde h-11 w-11 text-lg"
         aria-label={muted ? 'Activar sonido' : 'Silenciar'}
       >{muted ? '🔇' : '🔊'}</button>
+      <SponsorLogos raffleId={id} token={token} />
       <OwnerLink id={id} />
       {error && <p className="fixed bottom-3 left-3 z-40 rounded-lg bg-black/70 px-3 py-1.5 text-xs text-amber-200">Reconectando…</p>}
     </>

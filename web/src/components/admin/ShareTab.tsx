@@ -1,4 +1,5 @@
 import { ask } from '../../lib/dialog';
+import { hasUnsaved, saveAllDirty } from '../../lib/useUnsaved';
 import { useState } from 'react';
 import type { Raffle } from '../../lib/types';
 import { errorMessage, participantStats, setPublication } from '../../lib/api';
@@ -13,6 +14,10 @@ export default function ShareTab({ raffle, onChanged }: { raffle: Raffle; onChan
   const link = `${location.origin}/s/${raffle.id}${raffle.visibility === 'private' ? `?t=${raffle.access_token}` : ''}`;
 
   const update = async (published: boolean, visibility: 'public' | 'private') => {
+    if (published && !raffle.is_published && hasUnsaved()) {
+      if (!await ask('Tienes cambios sin guardar en otras pestañas. Antes de publicar se guardan.', { ok: 'Guardar y publicar', cancel: 'Cancelar' })) return;
+      try { await saveAllDirty(); } catch (e) { setError(errorMessage(e)); return; }
+    }
     const goingPublic = published && visibility === 'public' && !(raffle.is_published && raffle.visibility === 'public');
     if (published && !raffle.is_published && raffle.pool_mode === 'sold_only' && !raffle.sales_enabled) {
       // Venta en papel: basta con tener números cargados. Solo se avisa si no hay ninguno.
