@@ -2,20 +2,20 @@ import { useEffect, useState } from 'react';
 import type { Raffle } from '../../lib/types';
 import { errorMessage, uploadImage } from '../../lib/api';
 import { mediaUrl } from '../../lib/supabase';
-import { raffleTrust, setRaffleLegal, type RaffleTrust, type Sponsor } from '../../lib/extra';
+import { raffleTrust, setRaffleLegal, sponsorsOf, type RaffleTrust, type Sponsor } from '../../lib/extra';
 import { JURISDICTIONS, jurisdictionByCode, jurisdictionForProvince, legalText } from '../../lib/jurisdictions';
-import { Alert, Button, Card, Field, Input, Select } from '../ui';
+import { Alert, Button, Card, Field, Input, Select, TextArea } from '../ui';
 
 /** Marco legal (comunidad o país), compromiso de entrega y patrocinador del sorteo. */
 export default function TrustCard({ raffle }: { raffle: Raffle }) {
   const [t, setT] = useState<RaffleTrust | null>(null);
   const [code, setCode] = useState('');
-  const [sp, setSp] = useState<Sponsor>({ name: '', url: '', message: '', logo_path: null });
+  const [sps, setSps] = useState<Sponsor[]>([]);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const load = () => raffleTrust(raffle.id, raffle.access_token).then((x) => {
     setT(x);
     setCode(x.jurisdiction_code || jurisdictionForProvince(x.org_province)?.code || '');
-    setSp(x.sponsor ?? { name: '', url: '', message: '', logo_path: null });
+    setSps(sponsorsOf(x.sponsor));
   }).catch(() => {});
   useEffect(() => { void load(); }, [raffle.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!t) return null;
@@ -47,25 +47,35 @@ export default function TrustCard({ raffle }: { raffle: Raffle }) {
           </>}
         <p className="text-[11px] text-white/45">Reputación de tu club: {t.reputation.raffles_drawn} sorteos · {t.reputation.prizes_delivered} premios entregados · {t.reputation.confirmed_received} confirmados por los ganadores{t.reputation.not_received ? ` · ⚠️ ${t.reputation.not_received} no recibidos` : ''}</p>
       </div>
-      <div className="rounded-xl border border-borde p-3 space-y-2">
-        <p className="font-semibold">🏷 Patrocinador del sorteo</p>
-        <p className="text-xs text-white/60">Un bar, tienda o empresa que colabora: aparece en la pantalla en directo, la papeleta y el acta.</p>
-        <div className="flex items-center gap-3">
-          <label className="cursor-pointer shrink-0">
-            {sp.logo_path ? <img src={mediaUrl(sp.logo_path) ?? ''} alt="" className="h-14 w-14 rounded-lg object-contain bg-white" />
-              : <span className="h-14 w-14 rounded-lg bg-white/10 flex items-center justify-center text-xs text-white/60 text-center">Logo</span>}
-            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={async (e) => {
-              const f = e.target.files?.[0]; if (!f) return;
-              try { setSp({ ...sp, logo_path: await uploadImage(raffle.organization_id, f) }); } catch (er) { setMsg({ kind: 'error', text: errorMessage(er) }); }
-            }} />
-          </label>
-          <Input placeholder="Nombre del patrocinador" value={sp.name} onChange={(e) => setSp({ ...sp, name: e.target.value })} />
-        </div>
-        <Input placeholder="Web o Instagram (opcional)" value={sp.url ?? ''} onChange={(e) => setSp({ ...sp, url: e.target.value })} />
-        <Input placeholder="Mensaje corto (opcional)" maxLength={140} value={sp.message ?? ''} onChange={(e) => setSp({ ...sp, message: e.target.value })} />
-        <div className="flex gap-2">
-          <Button onClick={() => save({ sponsor: sp })}>Guardar patrocinador</Button>
-          {t.sponsor && <Button variant="ghost" onClick={() => save({ sponsor: null }, 'Patrocinador quitado.')}>Quitar</Button>}
+      <div className="rounded-xl border border-borde p-3 space-y-3">
+        <p className="font-semibold">🏷 Patrocinadores del sorteo</p>
+        <p className="text-xs text-white/60">Bares, tiendas, empresas o programas que colaboran: aparecen en la pantalla en directo, la papeleta y el acta. Añade tantos como quieras.</p>
+        {sps.map((sp, k) => {
+          const set = (patch: Partial<Sponsor>) => setSps(sps.map((x, n) => (n === k ? { ...x, ...patch } : x)));
+          return (
+            <div key={k} className="rounded-xl bg-white/5 p-3 space-y-2">
+              <div className="flex items-center gap-3">
+                <label className="cursor-pointer shrink-0">
+                  {sp.logo_path ? <img src={mediaUrl(sp.logo_path) ?? ''} alt="" className="h-14 w-14 rounded-lg object-contain bg-white" />
+                    : <span className="h-14 w-14 rounded-lg bg-white/10 flex items-center justify-center text-xs text-white/60 text-center">Logo</span>}
+                  <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={async (e) => {
+                    const f = e.target.files?.[0]; if (!f) return;
+                    try { set({ logo_path: await uploadImage(raffle.organization_id, f) }); } catch (er) { setMsg({ kind: 'error', text: errorMessage(er) }); }
+                  }} />
+                </label>
+                <Input placeholder="Nombre del patrocinador" maxLength={80} value={sp.name} onChange={(e) => set({ name: e.target.value })} />
+              </div>
+              <Input placeholder="Web o Instagram (opcional)" value={sp.url ?? ''} onChange={(e) => set({ url: e.target.value })} />
+              <TextArea rows={4} placeholder="Descripción (opcional)" maxLength={500} value={sp.message ?? ''} onChange={(e) => set({ message: e.target.value })} />
+              <div className="flex items-center justify-between text-xs text-white/50">
+                <span>{(sp.message ?? '').length}/500</span>
+                <button type="button" className="text-red-300 underline" onClick={() => setSps(sps.filter((_, n) => n !== k))}>Quitar este patrocinador</button>
+              </div>
+            </div>);
+        })}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" onClick={() => setSps([...sps, { name: '', url: '', message: '', logo_path: null }])}>＋ Añadir patrocinador</Button>
+          <Button onClick={() => save({ sponsor: sps.filter((x) => x.name.trim()) }, 'Patrocinadores guardados.')}>Guardar patrocinadores</Button>
         </div>
       </div>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}

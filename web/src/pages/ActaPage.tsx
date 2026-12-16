@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { drawVerification, errorMessage, publicState } from '../lib/api';
 import { mediaUrl } from '../lib/supabase';
 import { verify } from '../lib/verify';
-import { fmtDate, raffleExtras, raffleTrust, salesPublicInfo, type RaffleExtras, type RaffleTrust, type SalesPublicInfo } from '../lib/extra';
+import { fmtDate, raffleExtras, sponsorsOf, raffleTrust, salesPublicInfo, type RaffleExtras, type RaffleTrust, type SalesPublicInfo } from '../lib/extra';
 import { jurisdictionByCode, jurisdictionForProvince, legalText } from '../lib/jurisdictions';
 import type { PublicState, VerificationData } from '../lib/types';
 import { STATUS_LABEL } from '../lib/types';
@@ -78,7 +78,7 @@ export default function ActaPage() {
             })()}
             <p>{trust.commitment_at ? `El organizador aceptó el compromiso de entrega del premio el ${fmtDate(trust.commitment_at)}.` : 'El organizador es el único responsable del premio y de su entrega.'}
               {' '}{st.organization_name} ha realizado {trust.reputation.raffles_drawn} sorteo(s) y entregado {trust.reputation.prizes_delivered} premio(s) en PBL Sorteos.</p>
-            {trust.sponsor && <p><b>Patrocinador:</b> {trust.sponsor.name}{trust.sponsor.message ? ` — ${trust.sponsor.message}` : ''}</p>}
+            {sponsorsOf(trust.sponsor).map((s, k) => <p key={k}><b>Patrocinador:</b> {s.name}{s.message ? ` — ${s.message}` : ''}</p>)}
             <p className="text-[10px] text-neutral-500">PBL Sorteos es una herramienta técnica: no organiza el sorteo, no cobra las papeletas ni custodia los premios. Esta acta y su registro pueden aportarse como prueba ante la autoridad de juego o de consumo.</p>
           </section>
         )}

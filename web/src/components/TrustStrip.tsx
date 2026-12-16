@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { mediaUrl } from '../lib/supabase';
 import { errorMessage } from '../lib/api';
-import { raffleTrust, reportRaffle, type RaffleTrust } from '../lib/extra';
+import { raffleTrust, reportRaffle, sponsorsOf, type RaffleTrust } from '../lib/extra';
 import { Alert, Button, Input, TextArea } from './ui';
 
 /** Confianza en la página del sorteo: patrocinador, compromiso de entrega, reputación y botón de denuncia. */
@@ -13,13 +13,13 @@ export default function TrustStrip({ raffleId, token }: { raffleId: string; toke
   const rep = t.reputation;
   return (
     <div className="space-y-2">
-      {t.sponsor && (
-        <a href={t.sponsor.url ? (t.sponsor.url.startsWith('http') ? t.sponsor.url : `https://${t.sponsor.url}`) : undefined} target="_blank" rel="noreferrer"
-          className="flex items-center gap-3 rounded-2xl bg-white/5 border border-borde p-3">
-          {t.sponsor.logo_path && <img src={mediaUrl(t.sponsor.logo_path) ?? ''} alt="" className="h-12 w-12 rounded-lg object-contain bg-white" />}
+      {sponsorsOf(t.sponsor).map((sp, k) => (
+        <a key={k} href={sp.url ? (sp.url.startsWith('http') ? sp.url : `https://${sp.url}`) : undefined} target="_blank" rel="noreferrer"
+          className="flex items-start gap-3 rounded-2xl bg-white/5 border border-borde p-3">
+          {sp.logo_path && <img src={mediaUrl(sp.logo_path) ?? ''} alt="" className="h-12 w-12 shrink-0 rounded-lg object-contain bg-white" />}
           <span className="min-w-0"><span className="block text-[10px] uppercase tracking-widest text-white/50">Patrocina</span>
-            <b className="block">{t.sponsor.name}</b>{t.sponsor.message && <span className="block text-xs text-white/60">{t.sponsor.message}</span>}</span>
-        </a>)}
+            <b className="block">{sp.name}</b>{sp.message && <span className="block text-xs text-white/60">{sp.message}</span>}</span>
+        </a>))}
       <div className="flex flex-wrap gap-1.5 text-[11px]">
         {t.commitment_at && <span className="rounded-full bg-emerald-900/60 border border-emerald-700 px-2.5 py-1">🤝 Compromiso de entrega del premio</span>}
         {rep.prizes_delivered > 0 && <span className="rounded-full bg-white/10 px-2.5 py-1">✔ {rep.prizes_delivered} premio{rep.prizes_delivered === 1 ? '' : 's'} entregado{rep.prizes_delivered === 1 ? '' : 's'}</span>}

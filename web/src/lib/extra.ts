@@ -181,7 +181,7 @@ export interface RaffleInfo {
   ticket_price: number | null; sales_enabled: boolean; reservation_hours: number | null; max_tickets_per_order: number | null; payment_instructions: string | null;
   sales_terms: string | null; claim_conditions: string; winner_claim_days: number | null; substitute_claim_days: number | null; after_expiry: string;
   draw_method: string | null; external_source: string | null; external_unsold_rule: string | null; legal_authorization: string | null;
-  jurisdiction: string | null; sponsor: { name?: string; url?: string } | null; stream_mode: string | null; published_at: string | null; delivery_commitment_at: string | null;
+  jurisdiction: string | null; sponsor: unknown; stream_mode: string | null; published_at: string | null; delivery_commitment_at: string | null;
 }
 export const myOrganizationsFull = () => rpc<OrgFull[]>('get_my_organizations');
 export const updateOrganizationProfile = (org: string, p: Record<string, unknown>) => rpc<void>('update_organization_profile', { p_org: org, p });
@@ -367,10 +367,12 @@ export const rankings = (metric: string, period: string, scope: string, place: s
   rpc<RankRow[]>('get_rankings', { p_metric: metric, p_period: period, p_scope: scope, p_place: place });
 
 // ---- Confianza: marco legal, patrocinio, entrega de premios, denuncias --------
+/** El servidor guarda una lista (antes, un solo patrocinador): se normaliza siempre a lista. */
+export const sponsorsOf = (s: unknown): Sponsor[] => Array.isArray(s) ? s.filter((x) => x && x.name) : (s && typeof s === 'object' && (s as Sponsor).name ? [s as Sponsor] : []);
 export interface Sponsor { name: string; url?: string; message?: string; logo_path?: string | null }
 export interface Reputation { raffles_drawn: number; prizes_delivered: number; confirmed_received: number; not_received: number; competitions: number; since: string; verified: boolean }
 export interface RaffleTrust { jurisdiction: string; jurisdiction_code: string; legal_authorization: string | null; sales_enabled: boolean;
-  commitment_at: string | null; sponsor: Sponsor | null; org_province: string; org_city: string; reputation: Reputation }
+  commitment_at: string | null; sponsor: Sponsor[] | Sponsor | null; org_province: string; org_city: string; reputation: Reputation }
 export const setRaffleLegal = (id: string, p: Record<string, unknown>) => rpc<void>('set_raffle_legal', { p_raffle_id: id, p });
 export const raffleTrust = (id: string, token?: string | null) => rpc<RaffleTrust>('get_raffle_trust', { p_raffle_id: id, p_token: token ?? null });
 export const confirmPrize = (id: string, code: string, received: boolean, comment = '') =>

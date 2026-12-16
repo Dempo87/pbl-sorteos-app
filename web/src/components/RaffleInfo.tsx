@@ -1,4 +1,4 @@
-import { euros, type RaffleExtras } from '../lib/extra';
+import { euros, sponsorsOf, type RaffleExtras } from '../lib/extra';
 import { jurisdictionByCode } from '../lib/jurisdictions';
 
 /** Ficha completa del sorteo para el comprador: premios, reglas, venta, plazos, lugar y marco legal. */
@@ -29,7 +29,7 @@ export default function RaffleInfo({ extras }: { extras: RaffleExtras }) {
         {row('Bases de la rifa', i.sales_terms && <span className="whitespace-pre-wrap">{i.sales_terms}</span>)}
         {row('Marco legal', j ? `${j.name} · ${j.authority}` : null)}
         {row('Autorización', i.legal_authorization)}
-        {row('Patrocina', i.sponsor?.name ? (i.sponsor.url ? <a href={i.sponsor.url} target="_blank" rel="noreferrer" className="underline text-dorado">{i.sponsor.name}</a> : i.sponsor.name) : null)}
+        {row('Patrocina', sponsorsOf(i.sponsor).length ? <>{sponsorsOf(i.sponsor).map((s, k) => <span key={k}>{k > 0 && ', '}{s.url ? <a href={s.url.startsWith('http') ? s.url : `https://${s.url}`} target="_blank" rel="noreferrer" className="underline text-dorado">{s.name}</a> : s.name}</span>)}</> : null)}
         {row('Publicado', i.published_at && new Date(i.published_at).toLocaleDateString('es-ES'))}
       </dl>
     </details>
