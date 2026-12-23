@@ -525,7 +525,7 @@ export const claimMission = (code: string) => rpc<Awaited<ReturnType<typeof myMi
 export interface SeasonPass { month: string; exp: number; ends_at: string; tiers: { t: number; exp: number; coins: number; reached: boolean; claimed: boolean }[] }
 export const seasonPass = () => rpc<SeasonPass>('get_season_pass');
 export const claimSeasonTier = (t: number) => rpc<SeasonPass>('claim_season_tier', { p_tier: t });
-export const platformFlags = () => rpc<{ android_paid_sales?: boolean }>('get_platform_flags');
+export const platformFlags = () => rpc<{ android_paid_sales?: boolean; captcha?: string }>('get_platform_flags');
 export const adminUnfreezeCoins = (user: string) => rpc<void>('admin_unfreeze_coins', { p_user: user });
 export const LEAGUES = ['Bronce', 'Plata', 'Oro', 'Platino', 'Esmeralda', 'Rubí', 'Diamante', 'Leyenda'];
 export const LEAGUE_ICON = ['🥉', '🥈', '🥇', '💠', '💚', '❤️‍🔥', '💎', '👑'];

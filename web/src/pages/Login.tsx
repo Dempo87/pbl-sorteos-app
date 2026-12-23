@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import Captcha, { useCaptchaKey } from '../components/Captcha';
 import { Alert, Button, Card, Field, Input } from '../components/ui';
 
 /** Acceso solo para los organizadores de la peña. No hay registro: las cuentas las crea el administrador. */
@@ -11,11 +12,15 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const siteKey = useCaptchaKey();
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError(null);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken: captcha ?? undefined } });
     setBusy(false);
-    if (error) { setError(/invalid/i.test(error.message) ? 'Correo o contraseña incorrectos.' : error.message); return; }
+    if (error) setRound((r) => r + 1); // cada comprobación vale para un solo intento
+    if (error) { setError(/invalid/i.test(error.message) ? 'Correo o contraseña incorrectos.' : /captcha/i.test(error.message) ? 'No se ha podido comprobar que no eres un robot. Espera a la marca verde y vuelve a intentarlo.' : error.message); return; }
     const back = params.get('volver');
     nav(back && back.startsWith('/') ? back : '/panel', { replace: true });
   };
@@ -27,6 +32,7 @@ export default function Login() {
         <form onSubmit={submit} className="space-y-3">
           <Field label="Correo"><Input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           <Field label="Contraseña"><Input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+          {siteKey && <Captcha siteKey={siteKey} round={round} onToken={setCaptcha} />}
           {error && <Alert>{error}</Alert>}
           <Button type="submit" variant="gold" className="w-full" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</Button>
         </form>
