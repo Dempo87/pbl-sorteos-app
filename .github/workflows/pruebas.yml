@@ -1,7 +1,9 @@
 # Comprueba la web en cada cambio (gratis en GitHub Actions).
 # El servidor es el de ClubSorteo: sus pruebas están en el repo Dempo87/clubSorteo.
 name: Pruebas
-on: [push, pull_request]
+on:
+  push: { paths-ignore: ['**.md', 'docs/**'] }
+  pull_request: { paths-ignore: ['**.md', 'docs/**'] }
 jobs:
   web:
     runs-on: ubuntu-latest
